@@ -5,12 +5,14 @@ import UIKit
 final class KeyboardController: UIInputViewController {
     private let language = UIButton(type: .system)
     private let globe = UIButton(type: .system)
+    private let delete = UIButton(type: .system)
     private let record = UIButton(type: .system)
     private let cancel = UIButton(type: .system)
     private let hint = UILabel()
     private let capture = WebAudioCapture()
     private lazy var dictation = Dictation(capture: capture)
     private var subscriptions: Set<AnyCancellable> = []
+    private var deleteTimer: DispatchSourceTimer?
     private var visible = false
 
     override func viewDidLoad() {
@@ -20,6 +22,13 @@ final class KeyboardController: UIInputViewController {
         globe.setImage(UIImage(systemName: "globe"), for: .normal)
         globe.accessibilityLabel = "Next keyboard"
         globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+        delete.setImage(UIImage(systemName: "delete.left"), for: .normal)
+        delete.accessibilityLabel = "Delete"
+        delete.accessibilityHint = "Tap to delete one character. Hold to delete continuously."
+        delete.addTarget(self, action: #selector(startDeleting), for: .touchDown)
+        for event: UIControl.Event in [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit] {
+            delete.addTarget(self, action: #selector(stopDeleting), for: event)
+        }
 
         record.backgroundColor = .systemBlue
         record.tintColor = .white
@@ -40,7 +49,7 @@ final class KeyboardController: UIInputViewController {
         hint.numberOfLines = 2
         hint.adjustsFontSizeToFitWidth = true
 
-        let controls = UIStackView(arrangedSubviews: [globe, language])
+        let controls = UIStackView(arrangedSubviews: [globe, language, delete])
         controls.spacing = 16
         let stack = UIStackView(arrangedSubviews: [hint, record, controls, cancel])
         stack.axis = .vertical
@@ -81,12 +90,31 @@ final class KeyboardController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         visible = false
+        stopDeleting()
         dictation.cancel()
         super.viewWillDisappear(animated)
     }
 
     deinit {
-        MainActor.assumeIsolated { capture.tearDown() }
+        MainActor.assumeIsolated {
+            stopDeleting()
+            capture.tearDown()
+        }
+    }
+
+    @objc private func startDeleting() {
+        textDocumentProxy.deleteBackward()
+        stopDeleting()
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + .milliseconds(450), repeating: .milliseconds(70))
+        timer.setEventHandler { [weak self] in self?.textDocumentProxy.deleteBackward() }
+        deleteTimer = timer
+        timer.resume()
+    }
+
+    @objc private func stopDeleting() {
+        deleteTimer?.cancel()
+        deleteTimer = nil
     }
 
     @objc private func toggleDictation() {
