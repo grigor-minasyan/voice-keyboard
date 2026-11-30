@@ -3,6 +3,12 @@ import Combine
 import Foundation
 
 @MainActor
+protocol AudioCapture: AnyObject {
+    func start() throws -> AsyncThrowingStream<Data, Error>
+    func stop()
+}
+
+@MainActor
 final class Dictation: ObservableObject {
     enum Phase { case idle, connecting, recording, transcribing }
     @Published private(set) var phase = Phase.idle
@@ -13,8 +19,12 @@ final class Dictation: ObservableObject {
     private var connection: URLSessionWebSocketTask?
     private var runner: Task<Void, Never>?
     private var deadline: Task<Void, Never>?
-    private var microphone: Microphone?
+    private let capture: AudioCapture
     private var interruption: NSObjectProtocol?
+
+    init(capture: AudioCapture? = nil) {
+        self.capture = capture ?? Microphone()
+    }
 
     func start(language: String?) {
         guard current == nil else { return }
@@ -55,9 +65,7 @@ final class Dictation: ObservableObject {
             if event["type"] as? String == "session.updated" { break }
         }
         try requireCurrent(id)
-        let mic = Microphone()
-        microphone = mic
-        let chunks = try mic.start()
+        let chunks = try capture.start()
         interruption = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
                                                                object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -66,7 +74,7 @@ final class Dictation: ObservableObject {
         }
         phase = .recording
         message = "Listening…"
-        setDeadline(seconds: 5, message: "No microphone audio arrived. Try the microphone test in Voice Keyboard.")
+        setDeadline(seconds: 5, message: "No microphone audio arrived. Check microphone access and try again.")
         var bytes = 0
         for try await data in chunks {
             try requireCurrent(id)
@@ -103,7 +111,7 @@ final class Dictation: ObservableObject {
         guard phase == .recording else { return }
         phase = .transcribing
         message = "Transcribing…"
-        microphone?.stop()
+        capture.stop()
         setDeadline(seconds: 45, message: "Transcription timed out. Please try again.")
     }
 
@@ -112,10 +120,9 @@ final class Dictation: ObservableObject {
         deadline?.cancel()
         runner?.cancel()
         connection?.cancel(with: .goingAway, reason: nil)
-        microphone?.stop()
+        capture.stop()
         if let interruption { NotificationCenter.default.removeObserver(interruption) }
         interruption = nil
-        microphone = nil
         connection = nil
         runner = nil
         phase = .idle

@@ -21,7 +21,7 @@
 	<key>SharedKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)$(VOICE_BUNDLE_ID).credentials</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record a phrase when you tap the microphone and send its audio to OpenAI for transcription.</string>
+	<string>Record a phrase from the keyboard and send its audio to OpenAI for transcription.</string>
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>NSExtension</key>

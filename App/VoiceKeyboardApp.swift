@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var notice = ""
     @State private var permission = AVAudioApplication.shared.recordPermission
     @State private var favorites = Storage.favorites
+    @State private var selectedLanguage = Storage.selected
     @State private var picking = false
     @State private var rows: [Usage] = []
     @State private var usageError: String?
@@ -52,15 +53,21 @@ struct SettingsView: View {
                     Button("Open iPhone settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
-                    Text("Add Voice Keyboard under General → Keyboard → Keyboards. Enable Allow Full Access so the keyboard can send dictation audio to OpenAI.")
+                    Text("Add Voice Keyboard under General → Keyboard → Keyboards and turn on Allow Full Access. Then tap the keyboard’s microphone to dictate into any app without opening Voice Keyboard.")
                         .font(.footnote)
                 }
 
                 Section {
+                    Picker("Dictation language", selection: $selectedLanguage) {
+                        Text("Auto").tag(nil as String?)
+                        ForEach(favorites, id: \.self) { code in Text(Storage.languageName(code)).tag(Optional(code)) }
+                    }
+                    .onChange(of: selectedLanguage) { _, code in Storage.selected = code }
                     ForEach(favorites, id: \.self) { Text(Storage.languageName($0)) }
                         .onDelete { indices in
                             favorites.remove(atOffsets: indices)
                             Storage.favorites = favorites
+                            selectedLanguage = Storage.selected
                         }
                         .onMove { source, target in
                             favorites.move(fromOffsets: source, toOffset: target)
@@ -68,7 +75,7 @@ struct SettingsView: View {
                         }
                     Button("Add language") { picking = true }
                 } header: {
-                    Text("Keyboard languages")
+                    Text("OpenAI languages")
                 } footer: {
                     Text("Auto detects the language. Favorites appear beside Auto on the keyboard. Use Edit to reorder them.")
                 }
@@ -152,6 +159,7 @@ struct SettingsView: View {
         permission = AVAudioApplication.shared.recordPermission
         do { hasKey = try Credential.read() != nil } catch { notice = error.localizedDescription }
         favorites = Storage.favorites
+        selectedLanguage = Storage.selected
         refreshUsage()
     }
 
@@ -170,7 +178,7 @@ private struct LanguagePicker: View {
     let select: (String) -> Void
 
     var body: some View {
-        let codes = Locale.isoLanguageCodes
+        let codes = Locale.LanguageCode.isoLanguageCodes.map(\.identifier)
             .filter { code in
                 code.count == 2 && !favorites.contains(code) &&
                 (search.isEmpty || Storage.languageName(code).localizedCaseInsensitiveContains(search) ||

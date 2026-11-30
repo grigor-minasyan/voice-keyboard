@@ -42,7 +42,7 @@ private final class PCMEncoder {
 }
 
 @MainActor
-final class Microphone {
+final class Microphone: AudioCapture {
     private let engine = AVAudioEngine()
     private var installed = false
     private var activated = false
@@ -67,7 +67,7 @@ final class Microphone {
             return stream
         } catch {
             stop()
-            throw AppIssue("Microphone capture could not start here (\((error as NSError).code)). Check microphone access in Voice Keyboard. iOS can restrict recording in keyboard extensions.")
+            throw AppIssue("Microphone capture could not start here (\((error as NSError).code)). Check microphone access in Voice Keyboard.")
         }
     }
 
