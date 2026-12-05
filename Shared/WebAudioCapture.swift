@@ -71,7 +71,7 @@ final class WebAudioCapture: NSObject, AudioCapture {
 
         let attemptID = UUID().uuidString
         activeAttemptID = attemptID
-        let (stream, sink) = AsyncThrowingStream<Data, Error>.makeStream(bufferingPolicy: .bufferingOldest(64))
+        let (stream, sink) = AsyncThrowingStream<Data, Error>.makeStream(bufferingPolicy: TranscriptionTurn.captureBufferPolicy)
         continuation = sink
         heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in

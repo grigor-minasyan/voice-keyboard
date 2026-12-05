@@ -3,6 +3,8 @@ import Foundation
 enum TranscriptionTurn {
     static let model = "gpt-transcribe"
     static let sampleRate = 24_000
+    // Cover the 15-second handshake even at 192 kHz input and 1024 frames per callback.
+    static let captureBufferPolicy: AsyncThrowingStream<Data, Error>.Continuation.BufferingPolicy = .bufferingOldest(4096)
     static let pricePerMinute = 0.0045
 
     static func configure(language: String?) -> [String: Any] {

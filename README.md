@@ -17,7 +17,7 @@ The containing app must grant microphone permission once because the keyboard ca
 
 ## Transcription and usage
 
-Each OpenAI dictation opens an authenticated transcription WebSocket directly to OpenAI, streams mono 24 kHz PCM, and commits one turn when recording ends. Auto omits the language hint. A favorite sends one entry in `languages`. [OpenAI committed-turn transcription guide](https://developers.openai.com/api/docs/guides/realtime-transcription)
+Tapping the microphone starts capture while an authenticated WebSocket connects directly to OpenAI. Audio waits in memory until OpenAI confirms the session configuration. The keyboard then sends the queued mono 24 kHz PCM chunks in capture order and continues streaming. You can tap stop while connecting. The keyboard sends the captured phrase and commits the turn after the final chunk. Auto omits the language hint. A favorite sends one entry in `languages`. [OpenAI committed-turn transcription guide](https://developers.openai.com/api/docs/guides/realtime-transcription)
 
 The app stores your key in the shared Keychain with unlocked, device-only accessibility. On-device usage records contain a UUID, completion time, model, duration, rate, and any reported token count. The app retains neither audio nor transcript history. Estimated spend uses the rate saved with each turn, initially **USD 0.0045 per minute**. If OpenAI omits duration, an asterisk identifies totals that include locally measured audio. Today and This Week use the device calendar. Turns interrupted after submission may incur charges without a completion record. [OpenAI model pricing](https://developers.openai.com/api/docs/models/gpt-transcribe)
 

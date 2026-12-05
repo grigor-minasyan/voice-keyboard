@@ -57,7 +57,7 @@ final class Microphone: AudioCapture {
             let node = engine.inputNode
             let format = node.outputFormat(forBus: 0)
             let encoder = try PCMEncoder(input: format)
-            let (stream, sink) = AsyncThrowingStream<Data, Error>.makeStream(bufferingPolicy: .bufferingOldest(64))
+            let (stream, sink) = AsyncThrowingStream<Data, Error>.makeStream(bufferingPolicy: TranscriptionTurn.captureBufferPolicy)
             continuation = sink
             // AVAudioEngine invokes this closure on its audio thread.
             node.installTap(onBus: 0, bufferSize: 2048, format: format,
